@@ -1,85 +1,881 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دفتر الديون</title>
-<style>
-:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mu:#6b7785;--pr:#0f766e;--rd:#c0392b;--gn:#1e8e3e;--bd:#e1e6ec}
-[data-t=dark]{--bg:#10151b;--card:#1a212a;--tx:#e8edf2;--mu:#93a0ae;--pr:#14b8a6;--rd:#ff7b6b;--gn:#4ade80;--bd:#2b3541}
-*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--tx)}
-header{background:var(--pr);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
-header h1{font-size:18px;margin:0;flex:1}main{max-width:1100px;margin:0 auto;padding:12px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
-input,select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin:3px 0 7px}
-label{font-size:12px;color:var(--mu)}button{border:0;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer;background:var(--pr);color:#fff}
-button.s{background:var(--bd);color:var(--tx)}button.d{background:var(--rd)}button.w{background:#25d366}button.on{outline:2px solid var(--pr)}
-header button{background:rgba(255,255,255,.2)}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
-.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.k{text-align:center}.k b{display:block;font-size:20px;margin-top:3px}
-.cust{display:flex;justify-content:space-between;align-items:center;cursor:pointer}small{color:var(--mu)}
-.debt{color:var(--rd);font-weight:700}.ok{color:var(--gn);font-weight:700}.tag{font-size:11px;padding:2px 7px;border-radius:9px;background:var(--bd);margin-inline-start:5px}.late{background:var(--rd);color:#fff}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:right}.tw{overflow-x:auto}.hide{display:none!important}
-@media print{header,button,.noprint{display:none!important}}
-</style></head><body>
-<header><button id="back" class="hide" onclick="home()">رجوع</button><h1 id="title">دفتر الديون</h1><button onclick="settings()">إعدادات</button></header>
-<main id="app"></main>
-<script>
-var KEY="debtLedgerV1",S={shop:"",cur:"د.ع",customers:[],tx:[],next:1,theme:"light",lb:0},F={t:"all",s:"bal"};
-try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return 1}catch(e){alert("تعذر الحفظ، صدّر نسخة احتياطية")}}
-function $(i){return document.getElementById(i)}
-function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function fmt(n){return Number(n||0).toLocaleString("en-US")+" "+S.cur}
-function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function bal(c){return S.tx.reduce(function(a,t){return t.cid==c?a+(t.type=="debt"?t.amt:-t.amt):a},0)}
-function cust(i){return S.customers.find(function(c){return c.id==i})}
-function kd(c){return c.k=="c"}
-function late(c){var t=today();return bal(c.id)>0&&S.tx.some(function(x){return x.cid==c.id&&x.type=="debt"&&x.due&&x.due<t})}
-function setTop(t,b){$("title").textContent=t;$("back").classList.toggle("hide",!b)}
-function theme(){document.documentElement.setAttribute("data-t",S.theme)}theme();
-function sums(){var m=0,o=0,od=0;S.customers.forEach(function(c){var b=bal(c.id);if(b>0){kd(c)?o+=b:m+=b}if(late(c))od++});return{m:m,o:o,od:od}}
-function chart(){var ms=[],d=new Date();for(var i=5;i>=0;i--){var x=new Date(d.getFullYear(),d.getMonth()-i,1);ms.push(x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"))}
-var D=ms.map(function(m){return S.tx.filter(function(t){return t.type=="debt"&&t.date.slice(0,7)==m}).reduce(function(a,t){return a+t.amt},0)}),P=ms.map(function(m){return S.tx.filter(function(t){return t.type=="pay"&&t.date.slice(0,7)==m}).reduce(function(a,t){return a+t.amt},0)}),mx=Math.max(1,Math.max.apply(0,D.concat(P))),h="";
-ms.forEach(function(m,i){var x=i*50+8;h+='<rect x="'+x+'" y="'+(80-D[i]/mx*70)+'" width="16" height="'+D[i]/mx*70+'" fill="#c0392b"/><rect x="'+(x+18)+'" y="'+(80-P[i]/mx*70)+'" width="16" height="'+P[i]/mx*70+'" fill="#1e8e3e"/><text x="'+(x+17)+'" y="94" font-size="9" text-anchor="middle" fill="currentColor">'+m.slice(5)+'</text>'});
-return '<div class="card"><small>آخر 6 أشهر: <span class="debt">■ ديون</span> <span class="ok">■ تسديدات</span></small><svg viewBox="0 0 300 98" style="width:100%;max-height:130px">'+h+'</svg></div>'}
-function home(){setTop(S.shop||"دفتر الديون",false);var s=sums(),w=Date.now()-S.lb>6048e5?'<div class="card debt">⚠ لم تأخذ نسخة احتياطية منذ أكثر من أسبوع <button onclick="backup()">نسخ الآن</button></div>':"";
-$("app").innerHTML=w+'<div class="g3"><div class="card k">لي عند الناس (مدينون)<b class="ok">'+fmt(s.m)+'</b></div><div class="card k">علي للناس (دائنون)<b class="debt">'+fmt(s.o)+'</b></div><div class="card k">الصافي<b>'+fmt(s.m-s.o)+'</b></div><div class="card k">متأخرون عن الموعد<b class="debt">'+s.od+'</b></div></div>'+chart()
-+'<div class="row" style="margin-bottom:10px"><button onclick="newCust(\'d\')">+ مدين (عليه لي)</button><button onclick="newCust(\'c\')" class="d">+ دائن (لي عليه)</button><button class="s" onclick="report()">التقارير</button></div>'
-+'<div class="row"><button class="s" id="f_all" onclick="F.t=\'all\';list()">الكل</button><button class="s" id="f_d" onclick="F.t=\'d\';list()">المدينون</button><button class="s" id="f_c" onclick="F.t=\'c\';list()">الدائنون</button><button class="s" id="f_l" onclick="F.t=\'l\';list()">المتأخرون</button></div>'
-+'<div class="row"><input id="q" placeholder="بحث: اسم / رقم / هاتف / عنوان / مادة" oninput="list()"><select id="so" onchange="F.s=this.value;list()"><option value="bal">الأعلى رصيداً</option><option value="name">الاسم</option><option value="id">الرقم</option></select></div><div id="list"></div>';$("so").value=F.s;list()}
-function nz(s){return String(s==null?"":s).toLowerCase().replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(/[۰-۹]/g,function(d){return d.charCodeAt(0)-1776}).replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim()}
-function hay(c){var x=[c.name,c.id,c.phone,(c.phone||"").replace(/\D/g,""),c.addr];S.tx.forEach(function(t){if(t.cid==c.id)x.push(t.item,t.note)});return nz(x.join(" "))}
-function list(){var q=nz($("q")?$("q").value:""),T=q?q.split(" "):[],h="",n=0;["all","d","c","l"].forEach(function(k){var e=$("f_"+k);if(e)e.classList.toggle("on",F.t==k)});
-S.customers.filter(function(c){var H=T.length?hay(c):"";return T.every(function(w){return H.indexOf(w)>-1})&&(F.t=="all"||(F.t=="l"?late(c):(c.k||"d")==F.t))}).sort(function(a,b){return F.s=="name"?a.name.localeCompare(b.name,"ar"):F.s=="id"?a.id-b.id:bal(b.id)-bal(a.id)}).forEach(function(c){var b=bal(c.id);n++;
-h+='<div class="card cust" onclick="page('+c.id+')"><div><b>'+esc(c.name)+'</b><span class="tag">'+(kd(c)?"دائن":"مدين")+'</span>'+(late(c)?'<span class="tag late">متأخر</span>':"")+'<br><small>رقم '+c.id+(c.phone?" • "+esc(c.phone):"")+(c.addr?" • "+esc(c.addr):"")+'</small></div><span class="'+((b>0)!=kd(c)?"ok":"debt")+'">'+fmt(b)+'</span></div>'});
-$("list").innerHTML=(q?'<small>النتائج: '+n+'</small>':"")+h||'<div class="card k"><small>لا توجد نتائج</small></div>'}
-function newCust(k){setTop(k=="c"?"دائن جديد":"مدين جديد",true);$("app").innerHTML='<div class="card"><input type="hidden" id="ck" value="'+k+'"><label>الرقم</label><input id="cid" type="number" value="'+S.next+'"><label>الاسم</label><input id="cn"><label>الهاتف (مع رمز الدولة 9647701234567)</label><input id="cp" type="tel"><label>العنوان</label><input id="ca"><label>سقف الدين (اختياري)</label><input id="cl" type="number"><button onclick="addCust()">حفظ</button></div>'}
-function addCust(){var id=parseInt($("cid").value),n=$("cn").value.trim();if(!n||!Number.isSafeInteger(id)||id<=0)return alert("اكتب الاسم ورقماً صحيحاً");if(cust(id))return alert("الرقم مستخدم");
-S.customers.push({id:id,name:n,phone:$("cp").value.trim(),addr:$("ca").value.trim(),lim:parseFloat($("cl").value)||0,k:$("ck").value});S.next=Math.max(S.next,id+1);save();page(id)}
-function page(id){var c=cust(id);if(!c)return home();setTop(c.name,true);var b=bal(id),rows="",run=0,c2=kd(c);
-S.tx.filter(function(t){return t.cid==id}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id}).forEach(function(t){run+=t.type=="debt"?t.amt:-t.amt;
-rows='<tr><td>'+esc(t.date)+'</td><td>'+(t.type=="debt"?(c2?"اشتريت":"دين"):(c2?"سددت":"تسديد"))+'</td><td>'+esc(t.item)+'</td><td class="'+(t.type=="debt"?"debt":"ok")+'">'+fmt(t.amt)+'</td><td>'+fmt(run)+'</td><td>'+(t.due?esc(t.due):"")+'</td><td>'+esc(t.note)+'</td><td class="noprint"><button class="s" onclick="editTx('+t.id+','+id+')">✎</button><button class="s" onclick="delTx('+t.id+','+id+')">✕</button></td></tr>'+rows});
-var over=c.lim&&b>c.lim?'<div class="debt">⚠ تجاوز السقف '+fmt(c.lim)+'</div>':"";
-$("app").innerHTML='<div class="card k">'+(c2?"دائن (لي عليه)":"مدين (عليه لي)")+' • رقم '+c.id+(c.phone?" • "+esc(c.phone):"")+(c.addr?"<br>"+esc(c.addr):"")+'<br>الرصيد المتبقي<b class="'+((b>0)!=c2?"ok":"debt")+'">'+fmt(b)+'</b>'+over+'</div>'
-+'<div class="card noprint"><div class="row"><div><label>النوع</label><select id="tt"><option value="debt">'+(c2?"مشتريات بالآجل (عليّ)":"دين جديد (عليه)")+'</option><option value="pay">'+(c2?"تسديد له":"تسديد منه")+'</option></select></div><div><label>المبلغ</label><input id="ta" type="number" inputmode="decimal"></div></div><div class="row"><div><label>المادة</label><input id="ti"></div><div><label>التاريخ</label><input id="td" type="date" value="'+today()+'"></div><div><label>موعد الاستحقاق</label><input id="tu" type="date"></div></div><label>ملاحظات</label><input id="tn"><div class="row"><button onclick="addTx('+id+')">إضافة</button><button class="s" onclick="payAll('+id+')">تسديد كامل الرصيد</button></div></div>'
-+'<div class="row noprint" style="margin-bottom:10px"><button class="w" onclick="wa('+id+')">واتساب</button><button class="s" onclick="window.print()">طباعة كشف</button><button class="s" onclick="editCust('+id+')">تعديل</button><button class="d" onclick="delCust('+id+')">حذف</button></div>'
-+'<div class="card tw"><b>'+esc(S.shop)+' — كشف حساب '+esc(c.name)+'</b><table><tr><th>التاريخ</th><th>النوع</th><th>المادة</th><th>المبلغ</th><th>الرصيد</th><th>الاستحقاق</th><th>ملاحظات</th><th class="noprint"></th></tr>'+(rows||'<tr><td colspan="8">لا حركات</td></tr>')+'</table></div>'}
-function addTx(id,amt){var a=amt||parseFloat($("ta").value),ty=amt?"pay":$("tt").value;if(!Number.isFinite(a)||a<=0||a>1e12)return alert("اكتب مبلغاً صحيحاً");
-if(ty=="pay"&&a>bal(id)&&!confirm("التسديد أكبر من الرصيد، تسجيل رصيد معكوس؟"))return;
-var c=cust(id);if(ty=="debt"&&c.lim&&bal(id)+a>c.lim&&!confirm("سيتجاوز سقف الدين. متابعة؟"))return;
-S.tx.push({id:Date.now()+Math.random(),cid:id,type:ty,amt:a,item:amt?"تسديد كامل":$("ti").value.trim(),date:amt?today():($("td").value||today()),due:amt?"":$("tu").value,note:amt?"":$("tn").value.trim()});save();page(id)}
-function payAll(id){var b=bal(id);if(b<=0)return alert("لا رصيد");if(confirm("تسديد "+fmt(b)+"؟"))addTx(id,b)}
-function delTx(t,id){if(confirm("حذف الحركة؟")){S.tx=S.tx.filter(function(x){return x.id!=t});save();page(id)}}
-function editTx(t,id){var x=S.tx.find(function(y){return y.id==t}),a=prompt("المبلغ",x.amt);if(a===null)return;a=parseFloat(a);if(!Number.isFinite(a)||a<=0)return alert("مبلغ خاطئ");var i=prompt("المادة",x.item);if(i===null)return;var n=prompt("ملاحظات",x.note);if(n===null)return;x.amt=a;x.item=i.trim();x.note=n.trim();save();page(id)}
-function delCust(id){if(confirm("حذف الحساب وكل حركاته؟")){S.customers=S.customers.filter(function(c){return c.id!=id});S.tx=S.tx.filter(function(t){return t.cid!=id});save();home()}}
-function editCust(id){var c=cust(id),n=prompt("الاسم",c.name);if(n===null)return;var p=prompt("الهاتف",c.phone||"");if(p===null)return;var a=prompt("العنوان",c.addr||"");if(a===null)return;var l=prompt("سقف الدين (0 بلا سقف)",c.lim||0);if(l===null)return;c.name=n.trim()||c.name;c.phone=p.trim();c.addr=a.trim();c.lim=parseFloat(l)||0;save();page(id)}
-function wa(id){var c=cust(id),p=(c.phone||"").replace(/\D/g,""),msg=kd(c)?"السلام عليكم "+c.name+"،\nنؤكد رصيدكم المستحق لدينا: "+fmt(bal(id)):"السلام عليكم "+c.name+"،\nتذكير بالمبلغ المتبقي عليكم: "+fmt(bal(id));msg+=S.shop?"\n"+S.shop:"";
-if(!p)return alert("أضف رقم الهاتف أولاً");window.open("https://wa.me/"+p+"?text="+encodeURIComponent(msg),"_blank")}
-function settings(){setTop("الإعدادات",true);$("app").innerHTML='<div class="card"><label>اسم المحل/الشركة</label><input id="sn" value="'+esc(S.shop)+'"><label>العملة</label><input id="sc" value="'+esc(S.cur)+'"><label>المظهر</label><select id="st"><option value="light">فاتح</option><option value="dark">داكن</option></select><button onclick="saveSet()">حفظ</button></div><div class="card"><b>النسخ الاحتياطي</b><p><small>البيانات داخل الجهاز فقط. خذ نسخة دورياً.</small></p><div class="row"><button onclick="backup()">تنزيل نسخة</button><button class="s" onclick="$(\'rf\').click()">استرجاع نسخة</button></div><input id="rf" type="file" accept=".json" class="hide" onchange="restore(this)"></div>';$("st").value=S.theme}
-function saveSet(){S.shop=$("sn").value.trim();S.cur=$("sc").value.trim()||"د.ع";S.theme=$("st").value;theme();save();home()}
-function dl(n,c,t){var u=URL.createObjectURL(new Blob([c],{type:t})),a=document.createElement("a");a.href=u;a.download=n;a.click();setTimeout(function(){URL.revokeObjectURL(u)},5000)}
-function backup(){dl("debt-backup-"+today()+".json",JSON.stringify(S),"application/json");S.lb=Date.now();save()}
-function cc(x){return'"'+String(x==null?"":x).replace(/"/g,'""')+'"'}
-function exportCSV(){var l=[["الرقم","الاسم","النوع","الهاتف","التاريخ","الحركة","المادة","المبلغ","الاستحقاق","ملاحظات"]];S.tx.forEach(function(t){var c=cust(t.cid)||{};l.push([t.cid,c.name,kd(c)?"دائن":"مدين",c.phone,t.date,t.type=="debt"?"دين":"تسديد",t.item,t.amt,t.due,t.note])});dl("debt-report-"+today()+".csv","\uFEFF"+l.map(function(r){return r.map(cc).join(",")}).join("\r\n"),"text/csv;charset=utf-8")}
-function report(){setTop("التقارير",true);var r=S.customers.map(function(c){return"<tr><td>"+c.id+"</td><td>"+esc(c.name)+"</td><td>"+(kd(c)?"دائن":"مدين")+"</td><td>"+esc(c.phone||"")+"</td><td>"+fmt(bal(c.id))+"</td></tr>"}).join(""),s=sums();
-$("app").innerHTML='<div class="card"><h3>تقرير الأرصدة</h3><p>لي: <b class="ok">'+fmt(s.m)+'</b> • علي: <b class="debt">'+fmt(s.o)+'</b> • الصافي: <b>'+fmt(s.m-s.o)+'</b></p><div class="row noprint"><button onclick="exportCSV()">تصدير CSV</button><button class="s" onclick="window.print()">طباعة</button></div><div class="tw"><table><tr><th>الرقم</th><th>الاسم</th><th>النوع</th><th>الهاتف</th><th>الرصيد</th></tr>'+r+'</table></div></div>'}
-function validBackup(d){if(!d||!Array.isArray(d.customers)||!Array.isArray(d.tx)||!Number.isSafeInteger(d.next))return false;var ids=new Set();for(var c of d.customers){if(!Number.isSafeInteger(c.id)||ids.has(c.id)||typeof c.name!=="string")return false;ids.add(c.id)}for(var t of d.tx){if(!ids.has(t.cid)||!Number.isFinite(t.amt)||t.amt<=0||!["debt","pay"].includes(t.type)||typeof t.date!=="string")return false}return true}
-function restore(i){var f=i.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!validBackup(d))throw 0;if(confirm("استبدال البيانات الحالية؟")){S=Object.assign({shop:"",cur:"د.ع",customers:[],tx:[],next:1,theme:"light",lb:0},d);save();theme();home()}}catch(e){alert("ملف غير صالح")}};r.readAsText(f)}
-home();
-</script></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة الديون</title>
+  <!-- خط تجوال العربي لوضوح عالٍ وجمالية مريحة للعين -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-hover: #152b47;
+      --accent: #c59b27;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      line-height: 1.6;
+    }
+
+    /* Custom Scrollbar for tables */
+    .table-wrap::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-wrap::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .table-wrap::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 300;
+      pointer-events: none;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Modal transitions */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(2px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    /* Print Styles for clean A4 Statement */
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 14mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        color: #000000 !important;
+      }
+
+      .no-print,
+      header,
+      #statsGrid,
+      #listView,
+      .tx-form-container,
+      .modal-backdrop,
+      #toast {
+        display: none !important;
+      }
+
+      #profileView {
+        display: block !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .panel-print {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+      }
+
+      .print-summary-bar {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        margin: 14px 20px !important;
+        padding: 12px !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      table {
+        width: 100% !important;
+        min-width: 100% !important;
+        border-collapse: collapse !important;
+      }
+
+      th, td {
+        border: 1px solid #e2e8f0 !important;
+        padding: 8px 10px !important;
+        font-size: 13px !important;
+      }
+
+      th {
+        background-color: #f1f5f9 !important;
+        color: #1e3a5f !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .print-footer {
+        display: flex !important;
+        justify-content: space-between;
+        margin-top: 40px;
+        padding: 0 24px 20px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="max-w-6xl mx-auto">
+    <!-- الشريط العلوي -->
+    <header class="bg-[#1e3a5f] text-white px-5 py-4 rounded-xl shadow-md mb-5 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#c59b27] text-[#111827] flex items-center justify-center shadow-sm">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">نظام إدارة الديون</h1>
+          <p class="text-xs text-slate-300">سجل منظم لمتابعة الحسابات وكشوفات الدفع</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="openAddPersonModal()" class="bg-[#c59b27] hover:bg-[#b58c1f] text-[#111827] font-bold px-4 py-2 rounded-lg text-sm transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          إضافة شخص جديد
+        </button>
+        <button onclick="exportData()" class="bg-white/15 hover:bg-white/25 text-white font-medium px-3.5 py-2 rounded-lg text-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          حفظ نسخة احتياطية (JSON)
+        </button>
+        <button onclick="document.getElementById('importFile').click()" class="bg-white/15 hover:bg-white/25 text-white font-medium px-3.5 py-2 rounded-lg text-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          استرجاع نسخة احتياطية
+        </button>
+        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)" />
+      </div>
+    </header>
+
+    <!-- بطاقات الإحصائيات -->
+    <section id="statsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 border-r-4 border-r-[#1e3a5f]">
+        <div class="text-xs font-medium text-slate-500 mb-1">عدد الأشخاص</div>
+        <div class="text-2xl font-extrabold text-slate-800" id="statPeople">0</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 border-r-4 border-r-red-600">
+        <div class="text-xs font-medium text-slate-500 mb-1">إجمالي الديون</div>
+        <div class="text-2xl font-extrabold text-red-600" id="statTotalDebt">0</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 border-r-4 border-r-emerald-600">
+        <div class="text-xs font-medium text-slate-500 mb-1">إجمالي المسدد</div>
+        <div class="text-2xl font-extrabold text-emerald-600" id="statTotalPaid">0</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 border-r-4 border-r-[#c59b27]">
+        <div class="text-xs font-medium text-slate-500 mb-1">المتبقي للتحصيل</div>
+        <div class="text-2xl font-extrabold text-[#1e3a5f]" id="statRemaining">0</div>
+      </div>
+    </section>
+
+    <!-- عرض القائمة الرئيسية -->
+    <main id="listView">
+      <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-100 mb-4 flex flex-wrap justify-between items-center gap-3">
+        <div class="relative flex-1 min-w-[240px]">
+          <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="ابحث بالاسم أو رقم الهاتف..."
+            oninput="renderList()"
+            class="w-full pr-10 pl-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f] transition"
+          />
+        </div>
+        <div class="text-xs text-slate-500 font-medium">اضغط على زر "فتح الملف / طباعة" لعرض سجل الحركات</div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+        <div class="table-wrap overflow-x-auto">
+          <table class="w-full text-right border-collapse min-w-[680px]">
+            <thead>
+              <tr class="bg-slate-50 text-[#1e3a5f] text-sm font-bold border-b border-slate-200">
+                <th class="py-3.5 px-4">الاسم</th>
+                <th class="py-3.5 px-4">الهاتف</th>
+                <th class="py-3.5 px-4">إجمالي الدين</th>
+                <th class="py-3.5 px-4">المسدد</th>
+                <th class="py-3.5 px-4">المتبقي</th>
+                <th class="py-3.5 px-4 text-center">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="peopleTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- عرض الملف الخاص بكل شخص -->
+    <section id="profileView" class="hidden">
+      <!-- ترويسة الطباعة فقط -->
+      <div class="print-only text-center border-b-2 border-[#1e3a5f] pb-3 mb-4">
+        <h1 class="text-2xl font-extrabold text-[#1e3a5f]">كشف حساب دين</h1>
+        <p id="printDate" class="text-sm text-slate-600 mt-1"></p>
+      </div>
+
+      <div class="panel-print bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+        <!-- رأس الملف -->
+        <div class="p-5 border-b border-slate-100 flex flex-wrap justify-between items-start gap-4">
+          <div>
+            <h2 id="pName" class="text-2xl font-extrabold text-[#1e3a5f]">اسم الشخص</h2>
+            <p id="pMeta" class="text-sm text-slate-500 mt-1"></p>
+          </div>
+          <div class="no-print flex flex-wrap gap-2">
+            <button onclick="window.print()" class="bg-[#1e3a5f] hover:bg-[#152b47] text-white font-bold px-4 py-2 rounded-lg text-sm transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              طباعة كشف الحساب (A4)
+            </button>
+            <button onclick="backToList()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2 rounded-lg text-sm transition">
+              رجوع للقائمة
+            </button>
+          </div>
+        </div>
+
+        <!-- ملخص الملف -->
+        <div class="print-summary-bar grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-50/70 border-b border-slate-100 text-center">
+          <div class="bg-white sm:bg-transparent p-2 sm:p-0 rounded-lg border sm:border-0 border-slate-200">
+            <span class="block text-xs text-slate-500 font-medium">إجمالي الدين</span>
+            <strong id="pTotalDebt" class="text-xl font-extrabold text-red-600">0</strong>
+          </div>
+          <div class="bg-white sm:bg-transparent p-2 sm:p-0 rounded-lg border sm:border-0 border-slate-200">
+            <span class="block text-xs text-slate-500 font-medium">إجمالي المسدد</span>
+            <strong id="pTotalPaid" class="text-xl font-extrabold text-emerald-600">0</strong>
+          </div>
+          <div class="bg-white sm:bg-transparent p-2 sm:p-0 rounded-lg border sm:border-0 border-slate-200">
+            <span class="block text-xs text-slate-500 font-medium">الرصيد المتبقي</span>
+            <strong id="pRemaining" class="text-xl font-extrabold text-[#1e3a5f]">0</strong>
+          </div>
+        </div>
+
+        <!-- لافتة تم تسديد الدين بالكامل (تظهر عند تصفير الدين بعد وجود ديون) -->
+        <div id="settledBanner" class="hidden mx-5 mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-emerald-800">تم تسديد الدين بالكامل</div>
+              <div class="text-xs text-emerald-700">الملف يبقى مفتوحاً ويمكنك إضافة دين جديد في أي وقت وسيتم تحديث الحالة تلقائياً.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- نموذج إضافة حركة جديدة -->
+        <div class="tx-form-container p-5 bg-slate-50 border-b border-slate-200">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="text-sm font-bold text-[#1e3a5f]">إضافة حركة جديدة (دين أو تسديد)</h3>
+            <span id="txGuidance" class="text-xs text-slate-500 font-medium"></span>
+          </div>
+          <form onsubmit="addTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">نوع الحركة</label>
+              <select id="txType" required onchange="syncPaymentConstraint()" class="w-full p-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#1e3a5f]">
+                <option value="debt">إضافة دين جديد</option>
+                <option id="paymentOption" value="payment">تسديد دفعة</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">المبلغ</label>
+              <input type="number" id="txAmount" min="1" step="any" placeholder="مثال: 50000" required class="w-full p-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#1e3a5f]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">التاريخ</label>
+              <input type="date" id="txDate" required class="w-full p-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#1e3a5f]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">البيان / الملاحظة</label>
+              <input type="text" id="txNote" placeholder="تفاصيل الحركة" class="w-full p-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#1e3a5f]" />
+            </div>
+            <div>
+              <button type="submit" class="w-full bg-[#1e3a5f] hover:bg-[#152b47] text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow-sm">
+                حفظ الحركة
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- جدول سجل الحركات -->
+        <div class="table-wrap overflow-x-auto">
+          <table class="w-full text-right border-collapse min-w-[680px]">
+            <thead>
+              <tr class="bg-slate-50 text-[#1e3a5f] text-sm font-bold border-b border-slate-200">
+                <th class="py-3 px-4 w-12">#</th>
+                <th class="py-3 px-4">التاريخ</th>
+                <th class="py-3 px-4">النوع</th>
+                <th class="py-3 px-4">المبلغ</th>
+                <th class="py-3 px-4">البيان</th>
+                <th class="py-3 px-4">الرصيد التراكمي</th>
+                <th class="py-3 px-4 text-center no-print">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- تذييل الطباعة بالتوقيعات -->
+        <div class="print-only print-footer">
+          <div>توقيع المستلم: _____________________</div>
+          <div>توقيع المحاسب / الدائن: _____________________</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- نافذة إضافة شخص جديد (Modal) -->
+  <div class="modal-backdrop" id="personModal" onclick="if(event.target === this) closeAddPersonModal()">
+    <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-100">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-extrabold text-[#1e3a5f]">إضافة شخص جديد</h3>
+        <button onclick="closeAddPersonModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="savePerson(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">الاسم الكامل *</label>
+          <input type="text" id="newPersonName" required placeholder="أدخل اسم الشخص" class="w-full p-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#1e3a5f]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">رقم الهاتف</label>
+          <input type="text" id="newPersonPhone" placeholder="07XXXXXXXXX" class="w-full p-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#1e3a5f]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظات</label>
+          <input type="text" id="newPersonNote" placeholder="عنوان أو ملاحظة اختيارية" class="w-full p-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#1e3a5f]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">مبلغ دين افتتاحي (اختياري)</label>
+          <input type="number" id="newPersonInitDebt" min="0" step="any" placeholder="0" class="w-full p-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#1e3a5f]" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeAddPersonModal()" class="px-4 py-2 rounded-lg text-sm font-bold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-[#1e3a5f] hover:bg-[#152b47] text-white transition shadow-sm">حفظ الشخص</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد الحذف المخصصة (بديل confirm) -->
+  <div class="modal-backdrop" id="confirmModal" onclick="if(event.target === this) closeConfirmModal()">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-slate-100 text-center">
+      <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-1">تأكيد الحذف</h3>
+      <p id="confirmMessage" class="text-sm text-slate-500 mb-5">هل أنت متأكد من الحذف؟</p>
+      <div class="flex justify-center gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg text-sm font-bold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">إلغاء</button>
+        <button id="confirmActionBtn" class="px-5 py-2 rounded-lg text-sm font-bold bg-red-600 hover:bg-red-700 text-white transition shadow-sm">نعم، احذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعار Toast -->
+  <div id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "debts_system_preview_v1";
+
+    // بيانات تجريبية جاهزة للمعاينة الفورية
+    const SAMPLE_DATA = [
+      {
+        id: "p_sample_1",
+        name: "علي حسين الموسوي",
+        phone: "07801234567",
+        note: "حي الأمير - شارع المثنى",
+        transactions: [
+          { id: "t_101", type: "debt", amount: 250000, date: "2026-12-01", note: "بضاعة مواد غذائية" },
+          { id: "t_102", type: "payment", amount: 100000, date: "2026-12-10", note: "تسديد دفعة أولى" },
+          { id: "t_103", type: "debt", amount: 75000, date: "2026-12-18", note: "طلبية إضافية" }
+        ]
+      },
+      {
+        id: "p_sample_2",
+        name: "محمد كاظم العلي",
+        phone: "07719876543",
+        note: "عميل دائم",
+        transactions: [
+          { id: "t_201", type: "debt", amount: 500000, date: "2026-12-05", note: "تجهيز أجهزة كهربائية" },
+          { id: "t_202", type: "payment", amount: 200000, date: "2026-12-20", note: "دفعة نقدية" }
+        ]
+      },
+      {
+        id: "p_sample_3",
+        name: "زينب عبد الأمير",
+        phone: "07825554433",
+        note: "حساب مكتمل",
+        transactions: [
+          { id: "t_301", type: "debt", amount: 120000, date: "2026-12-02", note: "مستلزمات مكتبية" },
+          { id: "t_302", type: "payment", amount: 120000, date: "2026-12-15", note: "تسديد كامل المبلغ" }
+        ]
+      }
+    ];
+
+    let data = [];
+    let currentPersonId = null;
+    let pendingConfirmCallback = null;
+
+    // تحميل البيانات من localStorage أو استخدام البيانات التجريبية
+    function initData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          data = Array.isArray(parsed) && parsed.length > 0 ? parsed : SAMPLE_DATA;
+        } else {
+          data = JSON.parse(JSON.stringify(SAMPLE_DATA));
+          saveToStorage();
+        }
+      } catch (e) {
+        data = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        showToast("تعذر حفظ البيانات في المتصفح");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function openConfirmModal(message, callback) {
+      document.getElementById("confirmMessage").textContent = message;
+      pendingConfirmCallback = callback;
+      document.getElementById("confirmModal").classList.add("open");
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirmModal").classList.remove("open");
+      pendingConfirmCallback = null;
+    }
+
+    document.getElementById("confirmActionBtn").addEventListener("click", () => {
+      if (typeof pendingConfirmCallback === "function") {
+        pendingConfirmCallback();
+      }
+      closeConfirmModal();
+    });
+
+    function fmt(num) {
+      return Number(num || 0).toLocaleString("en-US");
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function calcPerson(person) {
+      let debt = 0;
+      let paid = 0;
+      (person.transactions || []).forEach(tx => {
+        if (tx.type === "debt") debt += Number(tx.amount);
+        else paid += Number(tx.amount);
+      });
+      return { debt, paid, remaining: debt - paid };
+    }
+
+    function updateStats() {
+      let totalDebt = 0;
+      let totalPaid = 0;
+      data.forEach(p => {
+        const s = calcPerson(p);
+        totalDebt += s.debt;
+        totalPaid += s.paid;
+      });
+      document.getElementById("statPeople").textContent = data.length;
+      document.getElementById("statTotalDebt").textContent = fmt(totalDebt);
+      document.getElementById("statTotalPaid").textContent = fmt(totalPaid);
+      document.getElementById("statRemaining").textContent = fmt(totalDebt - totalPaid);
+    }
+
+    function renderList() {
+      updateStats();
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const tbody = document.getElementById("peopleTableBody");
+      const filtered = data.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.phone || "").includes(q)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-slate-400 font-medium">لا توجد نتائج مطابقة للبحث.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const s = calcPerson(p);
+        const isSettled = s.debt > 0 && s.remaining === 0;
+        const remClass = s.remaining > 0 ? "text-[#1e3a5f]" : "text-emerald-600";
+        const settledBadge = isSettled
+          ? `<span class="mr-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">مسدد بالكامل</span>`
+          : "";
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 font-bold text-slate-800">${escapeHtml(p.name)}${settledBadge}</td>
+            <td class="py-3.5 px-4 text-slate-600" dir="ltr" style="text-align:right;">${escapeHtml(p.phone || "-")}</td>
+            <td class="py-3.5 px-4 font-bold text-red-600">${fmt(s.debt)}</td>
+            <td class="py-3.5 px-4 font-bold text-emerald-600">${fmt(s.paid)}</td>
+            <td class="py-3.5 px-4 font-extrabold ${remClass}">${fmt(s.remaining)}</td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <div class="inline-flex gap-1.5">
+                <button onclick="openProfile('${p.id}')" class="bg-[#1e3a5f] hover:bg-[#152b47] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                  فتح الملف / طباعة
+                </button>
+                <button onclick="deletePerson('${p.id}')" class="bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                  حذف
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openAddPersonModal() {
+      document.getElementById("personModal").classList.add("open");
+      setTimeout(() => document.getElementById("newPersonName").focus(), 50);
+    }
+
+    function closeAddPersonModal() {
+      document.getElementById("personModal").classList.remove("open");
+      document.getElementById("newPersonName").value = "";
+      document.getElementById("newPersonPhone").value = "";
+      document.getElementById("newPersonNote").value = "";
+      document.getElementById("newPersonInitDebt").value = "";
+    }
+
+    function savePerson(e) {
+      e.preventDefault();
+      const name = document.getElementById("newPersonName").value.trim();
+      const phone = document.getElementById("newPersonPhone").value.trim();
+      const note = document.getElementById("newPersonNote").value.trim();
+      const initDebt = Number(document.getElementById("newPersonInitDebt").value || 0);
+
+      const person = {
+        id: "p_" + Date.now(),
+        name,
+        phone,
+        note,
+        transactions: []
+      };
+
+      if (initDebt > 0) {
+        person.transactions.push({
+          id: "t_" + Date.now(),
+          type: "debt",
+          amount: initDebt,
+          date: todayISO(),
+          note: "دين افتتاحي"
+        });
+      }
+
+      data.unshift(person);
+      saveToStorage();
+      closeAddPersonModal();
+      renderList();
+      showToast("تمت إضافة الشخص بنجاح");
+    }
+
+    function deletePerson(id) {
+      const person = data.find(p => p.id === id);
+      if (!person) return;
+      openConfirmModal(`هل أنت متأكد من حذف ملف "${person.name}" بالكامل؟`, () => {
+        data = data.filter(p => p.id !== id);
+        saveToStorage();
+        renderList();
+        showToast("تم حذف الشخص بنجاح");
+      });
+    }
+
+    function openProfile(id) {
+      currentPersonId = id;
+      const person = data.find(p => p.id === id);
+      if (!person) return;
+
+      document.getElementById("listView").classList.add("hidden");
+      document.getElementById("profileView").classList.remove("hidden");
+      document.getElementById("txDate").value = todayISO();
+      renderProfile();
+    }
+
+    function backToList() {
+      currentPersonId = null;
+      document.getElementById("profileView").classList.add("hidden");
+      document.getElementById("listView").classList.remove("hidden");
+      renderList();
+    }
+
+    function renderProfile() {
+      const person = data.find(p => p.id === currentPersonId);
+      if (!person) return;
+
+      document.getElementById("pName").textContent = person.name;
+      const metaParts = [];
+      if (person.phone) metaParts.push("الهاتف: " + person.phone);
+      if (person.note) metaParts.push("ملاحظة: " + person.note);
+      document.getElementById("pMeta").textContent = metaParts.join("  |  ") || "لا توجد بيانات إضافية";
+      document.getElementById("printDate").textContent = "تاريخ الطباعة: " + new Date().toLocaleDateString("ar-IQ");
+
+      const s = calcPerson(person);
+      document.getElementById("pTotalDebt").textContent = fmt(s.debt);
+      document.getElementById("pTotalPaid").textContent = fmt(s.paid);
+      document.getElementById("pRemaining").textContent = fmt(s.remaining);
+
+      const settledBanner = document.getElementById("settledBanner");
+      const isSettled = s.debt > 0 && s.remaining === 0;
+      settledBanner.classList.toggle("hidden", !isSettled);
+
+      syncPaymentConstraint(s.remaining);
+
+      const txs = [...(person.transactions || [])].sort((a, b) => a.date.localeCompare(b.date));
+      const tbody = document.getElementById("txTableBody");
+
+      if (txs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-10 text-slate-400 font-medium">لا توجد حركات مسجلة في هذا الملف بعد.</td></tr>`;
+        return;
+      }
+
+      let balance = 0;
+      tbody.innerHTML = txs.map((tx, idx) => {
+        balance += tx.type === "debt" ? Number(tx.amount) : -Number(tx.amount);
+        const isDebt = tx.type === "debt";
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
+            <td class="py-3 px-4 text-slate-700">${tx.date}</td>
+            <td class="py-3 px-4">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${isDebt ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"}">
+                ${isDebt ? "دين جديد" : "تسديد"}
+              </span>
+            </td>
+            <td class="py-3 px-4 font-extrabold ${isDebt ? "text-red-600" : "text-emerald-600"}">${fmt(tx.amount)}</td>
+            <td class="py-3 px-4 text-slate-600">${escapeHtml(tx.note || "-")}</td>
+            <td class="py-3 px-4 font-bold text-[#1e3a5f]">${fmt(balance)}</td>
+            <td class="py-3 px-4 text-center no-print">
+              <button onclick="deleteTransaction('${tx.id}')" class="bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-2.5 py-1 rounded-lg transition">
+                حذف
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function syncPaymentConstraint(knownRemaining) {
+      const person = data.find(p => p.id === currentPersonId);
+      const remaining = typeof knownRemaining === "number"
+        ? knownRemaining
+        : (person ? calcPerson(person).remaining : 0);
+
+      const typeSelect = document.getElementById("txType");
+      const paymentOption = document.getElementById("paymentOption");
+      const amountInput = document.getElementById("txAmount");
+      const guidance = document.getElementById("txGuidance");
+
+      if (!typeSelect || !paymentOption || !amountInput || !guidance) return;
+
+      if (remaining <= 0) {
+        paymentOption.disabled = true;
+        paymentOption.textContent = "تسديد دفعة (لا يوجد متبقي)";
+        if (typeSelect.value === "payment") {
+          typeSelect.value = "debt";
+        }
+        amountInput.removeAttribute("max");
+        guidance.textContent = "الرصيد المتبقي 0 — يمكنك إضافة دين جديد فقط";
+        guidance.className = "text-xs text-emerald-700 font-bold";
+      } else {
+        paymentOption.disabled = false;
+        paymentOption.textContent = "تسديد دفعة";
+        if (typeSelect.value === "payment") {
+          amountInput.max = String(remaining);
+          guidance.textContent = `الحد الأقصى للتسديد حالياً: ${fmt(remaining)}`;
+          guidance.className = "text-xs text-slate-600 font-bold";
+        } else {
+          amountInput.removeAttribute("max");
+          guidance.textContent = `الرصيد المتبقي حالياً: ${fmt(remaining)}`;
+          guidance.className = "text-xs text-slate-500 font-medium";
+        }
+      }
+    }
+
+    function addTransaction(e) {
+      e.preventDefault();
+      const person = data.find(p => p.id === currentPersonId);
+      if (!person) return;
+
+      const type = document.getElementById("txType").value;
+      const amount = Number(document.getElementById("txAmount").value);
+      const date = document.getElementById("txDate").value;
+      const note = document.getElementById("txNote").value.trim();
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        showToast("يرجى إدخال مبلغ صحيح أكبر من صفر");
+        return;
+      }
+
+      if (type === "payment") {
+        const remaining = calcPerson(person).remaining;
+        if (remaining <= 0) {
+          showToast("لا يوجد دين متبقي للتسديد على هذا الشخص");
+          syncPaymentConstraint(remaining);
+          return;
+        }
+        if (amount > remaining) {
+          showToast(`المبلغ أكبر من المتبقي. الحد الأقصى للتسديد هو ${fmt(remaining)}`);
+          syncPaymentConstraint(remaining);
+          return;
+        }
+      }
+
+      person.transactions.push({
+        id: "t_" + Date.now(),
+        type,
+        amount,
+        date,
+        note
+      });
+
+      document.getElementById("txAmount").value = "";
+      document.getElementById("txNote").value = "";
+      saveToStorage();
+      renderProfile();
+      updateStats();
+      showToast("تم حفظ الحركة بنجاح");
+    }
+
+    function deleteTransaction(txId) {
+      openConfirmModal("هل تريد حذف هذه الحركة من سجل الشخص؟", () => {
+        const person = data.find(p => p.id === currentPersonId);
+        if (!person) return;
+        person.transactions = person.transactions.filter(t => t.id !== txId);
+        saveToStorage();
+        renderProfile();
+        updateStats();
+        showToast("تم حذف الحركة");
+      });
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `debts_backup_${todayISO()}.json`;
+      a.click();
+      showToast("تم تحميل النسخة الاحتياطية");
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (Array.isArray(parsed)) {
+            data = parsed;
+            saveToStorage();
+            renderList();
+            showToast("تم استرجاع النسخة الاحتياطية بنجاح");
+          } else {
+            showToast("ملف النسخة الاحتياطية غير صالح");
+          }
+        } catch {
+          showToast("حدث خطأ أثناء قراءة الملف");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    initData();
+    renderList();
+  </script>
+</body>
+</html>
