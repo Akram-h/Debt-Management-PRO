@@ -1,0 +1,6 @@
+{
+  "appId": "com.akram.debtmanagementpro",
+  "appName": "إدارة الديون PRO",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
